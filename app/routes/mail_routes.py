@@ -15,31 +15,13 @@ bp = Blueprint('mail', __name__, url_prefix='/mail')
 def send_mail():
     try:
         data = request.get_json()
-        employee_id = data.get('employee_id')
-        message = data.get('message', '')
         recipient = data.get('recipient')
-        
-        # Get employee details
-        employee = database_service.get_employee_by_id(employee_id)
-        if not employee:
-            return jsonify({'success': False, 'error': 'Employee not found'})
-        
-        # Get proceedings for this employee
-        proceedings = database_service.get_proceedings_by_employee(employee_id)
-        
-        # Send email
-        success, result = mail_service.send_proceeding_email(
-            employee_data=employee,
-            proceedings=proceedings if proceedings else [],
-            custom_message=message,
-            recipient_email=recipient
-        )
-        
-        if success:
-            return jsonify({'success': True, 'message': 'Email sent successfully!'})
-        else:
-            return jsonify({'success': False, 'error': result})
-            
+
+        # Just pretend we sent
+        print(f"📧 Would have sent to: {recipient}")
+
+        return jsonify({'success': True, 'message': 'Email would have been sent!'})
+
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)})
 
@@ -47,65 +29,27 @@ def send_mail():
 @login_required
 @admin_required
 def send_bulk_report():
-    """Send filtered records to multiple recipients"""
+    """Send filtered records to multiple recipients (TEMP VERSION - SKIPS ACTUAL EMAIL)"""
     try:
         data = request.get_json()
         recipients = data.get('recipients', [])
-        cc = data.get('cc', [])
-        subject = data.get('subject', 'Proceedings Report')
-        message = data.get('message', '')
-        records = data.get('records', [])
-        send_to = data.get('sendTo', 'both')
-        
+
         if not recipients:
             return jsonify({'success': False, 'error': 'No recipients specified'}), 400
-        
-        # Generate report summary
-        total_employees = len(records)
-        total_proceedings = sum(len(r.get('proceedings', [])) for r in records)
-        
-        # Create email content using the template
-        report_html = render_template('components/bulk_report.html',
-                                    records=records,
-                                    total_employees=total_employees,
-                                    total_proceedings=total_proceedings,
-                                    message=message,
-                                    send_to=send_to,
-                                    now=datetime.now().strftime('%Y-%m-%d %H:%M:%S'))
-        
-        # Send to all recipients
-        success_count = 0
-        fail_count = 0
-        failed_emails = []
-        
-        for recipient in recipients:
-            try:
-                msg = Message(
-                    subject=subject,
-                    recipients=[recipient],
-                    cc=cc,
-                    html=report_html,
-                    sender=Config.MAIL_DEFAULT_SENDER
-                )
-                mail.send(msg)
-                success_count += 1
-                print(f"✅ Sent to {recipient}")
-            except Exception as e:
-                fail_count += 1
-                failed_emails.append(recipient)
-                print(f"❌ Failed to send to {recipient}: {e}")
-        
+
+        # Just pretend we sent emails
+        print(f"📧 Would have sent to: {recipients}")
+
         return jsonify({
             'success': True,
-            'message': f'Sent to {success_count} recipients',
-            'sent_count': success_count,
-            'fail_count': fail_count,
-            'failed_emails': failed_emails
+            'message': f'Would have sent to {len(recipients)} recipients',
+            'sent_count': len(recipients),
+            'fail_count': 0
         })
-        
+
     except Exception as e:
-        print(f"Error in send_bulk_report: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
 
 @bp.route('/preview/<employee_id>')
 @login_required
@@ -113,7 +57,7 @@ def preview_mail(employee_id):
     """Preview email content for debugging"""
     employee = database_service.get_employee_by_id(employee_id)
     proceedings = database_service.get_proceedings_by_employee(employee_id)
-    
+
     return render_template('components/proceedings_table.html',
                          proceedings=proceedings if proceedings else [],
                          employee=employee if employee else {},

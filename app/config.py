@@ -19,3 +19,5 @@ class Config:
     
     # Flask
     SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-this')
+
+

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, session
+from flask import Blueprint, render_template, redirect, url_for, session, current_app
 from app.services import database_sqlite as database_service
 from app.routes.auth_routes import login_required
 
@@ -59,8 +59,8 @@ def dashboard():
         proceedings_list = []
         for proc in all_proceedings:
             proceedings_list.append({
-                'proceeding_date': proc['proceeding_date'].strftime('%d-%m-%Y') if proc['proceeding_date'] else None,
-                'employee_id': proc['employee_id'],
+                'proceeding_date': proc['proceeding_date'] if proc['proceeding_date'] else None,
+               'employee_id': proc['employee_id'],
                 'employee_name': proc['employee_name'],
                 'proceeding_no': proc['proceeding_no'],
                 'amount': proc['amount'],
